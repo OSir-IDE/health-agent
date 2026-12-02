@@ -71,6 +71,8 @@ The daily run is scheduled with Windows Task Scheduler.
 
 ## Status and next steps
 
-Working and used daily. Planned: run Garmin and weather in the cloud (GitHub Actions) so the report arrives even when the laptop is off, and integrate the claim verifier from my [`rag_verifier`](#) project to check news sentences.
+Working and used daily. Planned: run Garmin and weather in the cloud (GitHub Actions) so the report arrives even when the laptop is off, and integrate the claim verifier from my `rag_verifier` project (not public yet) to check news sentences.
 
-<!-- TODO: replace the link above once rag_verifier is public -->
+## License
+
+MIT, see [LICENSE](LICENSE).
