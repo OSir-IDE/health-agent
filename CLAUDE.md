@@ -33,6 +33,8 @@ notifier → news → weekly. Un nodo che fallisce non blocca il resto: aggiunge
   (file bloccato `data/ascolto.lock`) è l'unico a leggere Telegram: `main.py` e ingestion saltano la lettura.
 - `agent.py` + `tools.py` + `mcp_server.py` (prova: `python ask.py --passi "..."`): agente sperimentale. L'LLM sceglie gli strumenti MCP,
   il codice calcola e controlla la risposta. Dati inventati (`synthetic.py`) salvo `--real`; non collegato a Telegram né al report.
+- `evaluation/`: confronto agente/pipeline su 60 domande, regole congelate (tag `eval-freeze-agent-1`). Domande e scenari A/B/C ormai visti:
+  non usarli per tarare e poi dichiarare un miglioramento; per una nuova prova servono domande e semi nuovi.
 - `feedback.py`: pulsanti Telegram (spenti di default, `FEEDBACK_BUTTONS`); registra comunque le storie inviate.
 
 ## Principi da non rompere

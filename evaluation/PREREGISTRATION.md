@@ -51,3 +51,24 @@ Grader mistakes found later are reported but do not change the primary result.
 - Questions, tools, grader and synthetic data come from the same authors: the questions may suit the tools.
 - Synthetic data are cleaner than real ones. One model, one run, one language.
 - The right-value rule can accept a correct number described wrongly; that is what the review is for.
+
+---
+
+## After the run — 2026-12-26
+Everything above is unchanged since the tag `eval-freeze-agent-1` (commit `2399427`). The 60 questions ran once; no question was dropped or replaced.
+Tables: [`results/summary.md`](results/summary.md); every answer: `results/answers.jsonl`; review: `results/review.csv`.
+
+**Grader mistakes (the primary result is not changed).**
+- `B-compare-3`, both agent versions: "56bpm against 54bpm … beyond normal variability" is right, but the grader reads "variability" as "no difference".
+- `B-compare-2`, draft: "higher in July … lower in August" is right, but the grader takes the first direction named.
+
+With these two corrected, both agent versions would score 12/12 on comparisons, like the pipeline.
+
+**The check did not help here.** It stopped one draft out of 60, `B-compare-2`, and that draft was right: it made the same mistake as the grader.
+This run gives no evidence that the check improves the answers.
+
+**How the review was applied.** Differences between running totals were not marked E2, because totals are exact, not estimates. Printed numbers with the
+right label were not marked even when they answered another question: the primary result already counts those as wrong.
+
+**Ceiling effect.** The agent got every extreme and chain right. These questions match the tools closely, so the result shows that the design works on
+such questions, not how it does on vaguer ones. In development it made mistakes on looser questions (see the README).

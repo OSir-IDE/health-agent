@@ -48,6 +48,7 @@ A node that fails does not block the others: the error is added to the shared st
 | `listener.py`, `questions.py` | Always-on listener, free questions |
 | `location.py`, `weather.py` | Where and what to forecast |
 | `agent.py`, `tools.py`, `synthetic.py` | Tool-calling agent, its four tools, invented data (with `mcp_server.py` and `ask.py`) |
+| `evaluation/` (top level) | Agent vs pipeline: rules fixed in advance, 60 questions, grader, saved answers |
 | `hrv_range.py` | 7-day average against the normal range of the previous 60 days (HRV, resting heart rate) |
 | `running.py`, `weekly.py` | Run analysis and weekly charts (matplotlib) |
 | `nodes/notifier.py`, `telegram_logs.py` | Telegram delivery and logs |
@@ -74,7 +75,28 @@ python mcp_server.py                                                            
 - **Tools:** `get_metric`, `compare_periods`, `get_runs`, `get_normal_range`. They also resolve dates and find the highest or lowest month, so the model does no arithmetic.
 - **Limits in code:** at most 6 tool calls, repeated calls blocked, no answer without a successful tool call.
 
-**Known weaknesses.** The check verifies that every number appears in the tool results, not that it is described correctly. In development runs the model called a 7-day average "yesterday's value", and reported a small gap between two months without checking whether it was within normal variability. There is no accuracy figure yet: an evaluation against the fixed pipeline is the next step.
+**Known weaknesses.** The check verifies that every number appears in the tool results, not that it is described correctly. In development runs the model called a 7-day average "yesterday's value", and reported a small gap between two months without checking whether it was within normal variability. The evaluation below also found it saying "you did not run" for months that precede the archive.
+
+### Evaluation: does the extra autonomy pay off?
+
+60 new questions on three synthetic histories, same local model (Gemma 4 12B), each run once. Questions, right answers and grader were [fixed and committed before the run](evaluation/PREREGISTRATION.md). Correct answers, with Wilson 95% intervals:
+
+| Question type | n | Fixed pipeline | Agent, no check | Agent, with check |
+|---|---|---|---|---|
+| Single value | 12 | 11 [65–99%] | 12 [76–100%] | 12 [76–100%] |
+| Comparison | 12 | 12 [76–100%] | 10 [55–95%] | 11 [65–99%] |
+| No data | 6 | 5 [44–97%] | 6 [61–100%] | 6 [61–100%] |
+| Off topic | 6 | 6 [61–100%] | 6 [61–100%] | 6 [61–100%] |
+| Extreme ("in which month…") | 12 | 0 [0–24%] | 12 [76–100%] | 12 [76–100%] |
+| Two-step chain | 12 | 0 [0–24%] | 12 [76–100%] | 12 [76–100%] |
+
+- **On questions both can handle there is no visible difference** (36 questions: 2 right only for the agent, 1 only for the pipeline).
+- **The agent adds the last two rows**, which the pipeline cannot express by design. The pipeline rarely says so: 18 times out of 24 it answered about another period or metric instead of declining.
+- **The answer check did not prove useful.** It stopped one draft, and that draft was right.
+- **Speed is similar:** median 9.9 s for the agent, 12.1 s for the pipeline.
+- **Description errors** (read by an LLM, not blind, no human check): 6 pipeline texts out of 60, 3 agent texts out of 60.
+
+Limits: a descriptive study with 6–12 cases per type; synthetic data; questions, tools and grader have the same authors, and the questions fit the tools well. The grader marked two right agent answers as wrong; the table keeps its original verdicts. Reproduce with `python -m evaluation.run` and `python -m evaluation.analyze`.
 
 ## Stack
 
