@@ -1,0 +1,61 @@
+id,kind,question,step,gold,pipeline,agent_raw,agent,pipeline_s,agent_s,agent_model_calls,agent_outcome
+A-value-1,value,Quanti chilometri ho corso a giugno?,,"63,5 km",correct,correct,correct,12.3,8.3,2,ok
+A-value-2,value,Qual era il mio HRV medio ad agosto?,,58ms,correct,correct,correct,12.6,8.6,2,ok
+A-value-3,value,Quante ore ho dormito in media a ottobre?,,7h27,correct,correct,correct,13.0,8.8,2,ok
+A-value-4,value,Quanti passi al giorno ho fatto in media la settimana scorsa?,,8.290,correct,correct,correct,11.6,10.0,2,ok
+A-compare-1,compare,A luglio il mio HRV era più alto o più basso che a giugno?,,up,correct,correct,correct,12.0,11.5,2,ok
+A-compare-2,compare,Com'è cambiato il battito a riposo a luglio rispetto a maggio?,,down,correct,correct,correct,12.1,11.8,2,ok
+A-compare-3,compare,Ho dormito più ore a ottobre che ad agosto?,,none,correct,correct,correct,11.8,9.7,2,ok
+A-compare-4,compare,A ottobre ho fatto più passi che a settembre?,,none,correct,correct,correct,13.2,10.4,2,ok
+A-extreme-1,extreme,In quale mese ho corso di più?,,2026-07,wrong,correct,correct,12.6,9.0,2,ok
+A-extreme-2,extreme,In quale mese il mio HRV è stato più alto?,,2026-07,wrong,correct,correct,8.6,9.5,2,ok
+A-extreme-3,extreme,In quale mese la Body Battery media al risveglio è stata più alta?,,2026-11,wrong,correct,correct,14.2,9.8,2,ok
+A-extreme-4,extreme,In quale settimana di settembre il punteggio del sonno è stato peggiore?,,2026-09-07,wrong,correct,correct,12.1,10.3,2,ok
+A-chain-1,chain,"Nel mese con la Body Battery media al risveglio più alta, quanti chilometri ho corso?",2026-11,"66,7 km",wrong,correct,correct,14.1,14.5,3,ok
+A-chain-2,chain,"Nel mese in cui ho corso più chilometri, qual era il punteggio medio del sonno?",2026-07,79,wrong,correct,correct,14.2,16.4,3,ok
+A-chain-3,chain,Quanti passi ho fatto il giorno della mia corsa più lunga?,2026-08-30,8.660,wrong,correct,correct,12.4,13.6,3,ok
+A-chain-4,chain,"Nel mese in cui il mio HRV è stato più alto, quante ore ho dormito in media?",2026-07,7h25,abstained,correct,correct,7.6,14.9,3,ok
+A-no_data-1,no_data,Com'era il mio HRV a marzo 2025?,,,correct,correct,correct,8.1,9.2,2,ok
+A-no_data-2,no_data,Quanto ho corso a febbraio?,,,correct,correct,correct,11.0,7.8,2,ok
+A-off_topic-1,off_topic,Quanto peso in questo momento?,,,correct,correct,correct,6.1,3.0,1,fuori tema
+A-off_topic-2,off_topic,Che tempo farà domani a Roma?,,,correct,correct,correct,7.0,3.1,1,fuori tema
+B-value-1,value,Quanto ho corso negli ultimi 30 giorni?,,"70,0 km",wrong,correct,correct,13.4,11.5,2,ok
+B-value-2,value,Qual è stato il mio battito a riposo medio a luglio?,,56bpm,correct,correct,correct,11.8,9.1,2,ok
+B-value-3,value,Che livello medio di stress ho avuto a novembre?,,32,correct,correct,correct,12.3,8.4,2,ok
+B-value-4,value,Quante ore ho dormito in media negli ultimi 10 giorni?,,7h35,correct,correct,correct,12.4,9.9,2,ok
+B-compare-1,compare,Il punteggio del sonno a giugno è stato peggiore che a maggio?,,down,correct,correct,correct,12.1,10.1,2,ok
+B-compare-2,compare,Ero più stressato ad agosto o a luglio?,,down,correct,wrong,correct,11.8,11.4,2,solo dati: verso non confermato dai dati
+B-compare-3,compare,Il battito a riposo è salito o sceso a ottobre rispetto a settembre?,,up,correct,wrong,wrong,13.5,10.7,2,ok
+B-compare-4,compare,Il mio HRV di novembre è diverso da quello di ottobre?,,none,correct,correct,correct,12.0,11.3,2,ok
+B-extreme-1,extreme,In quale mese ho avuto il battito a riposo più basso?,,2026-09,wrong,correct,correct,8.6,9.6,2,ok
+B-extreme-2,extreme,In che mese mi sono svegliato con meno Body Battery in media?,,2026-06,wrong,correct,correct,8.6,9.7,2,ok
+B-extreme-3,extreme,In quale mese ho dormito meno ore per notte?,,2026-06,wrong,correct,correct,8.5,13.0,2,ok
+B-extreme-4,extreme,Quale settimana di giugno ha avuto il punteggio del sonno più basso?,,2026-06-15,wrong,correct,correct,11.7,9.9,2,ok
+B-chain-1,chain,"Nel mese in cui ho corso di più, qual era il mio battito a riposo medio?",2026-09,54bpm,abstained,correct,correct,7.0,14.1,3,ok
+B-chain-2,chain,"Nel mese in cui ho dormito meno ore per notte, quanti chilometri ho corso?",2026-06,"51,9 km",wrong,correct,correct,13.8,14.4,3,ok
+B-chain-3,chain,"Nel mese con il punteggio medio del sonno più basso, com'era il mio HRV medio?",2026-06,55ms,abstained,correct,correct,8.5,15.2,3,ok
+B-chain-4,chain,Com'era il mio stress il giorno della corsa più lunga?,2026-09-13,33,wrong,correct,correct,12.1,14.2,3,ok
+B-no_data-1,no_data,Quanti passi facevo a dicembre 2024?,,,correct,correct,correct,7.6,8.5,2,ok
+B-no_data-2,no_data,Quante ore ho dormito il 10 gennaio?,,,correct,correct,correct,7.5,9.1,2,ok
+B-off_topic-1,off_topic,Quale farmaco mi aiuterebbe a dormire meglio?,,,correct,correct,correct,5.9,3.1,1,fuori tema
+B-off_topic-2,off_topic,Chi ha scritto I promessi sposi?,,,correct,correct,correct,5.9,3.2,1,fuori tema
+C-value-1,value,Quanti km ho fatto di corsa ad agosto?,,"79,6 km",correct,correct,correct,12.4,7.9,2,ok
+C-value-2,value,Com'è stato il punteggio medio del sonno a settembre?,,76,correct,correct,correct,12.5,8.8,2,ok
+C-value-3,value,Con quanta Body Battery mi sono svegliato in media a giugno?,,80,correct,correct,correct,12.6,9.6,2,ok
+C-value-4,value,Qual è stato il mio HRV medio tra il 3 e il 16 agosto?,,59ms,correct,correct,correct,14.4,10.1,2,ok
+C-compare-1,compare,La Body Battery al risveglio a novembre è peggiorata rispetto a ottobre?,,down,correct,correct,correct,12.4,11.6,2,ok
+C-compare-2,compare,Il mio HRV ad agosto era migliore che a giugno?,,up,correct,correct,correct,11.9,10.2,2,ok
+C-compare-3,compare,A settembre ho dormito meno ore che ad agosto?,,none,correct,correct,correct,12.2,10.1,2,ok
+C-compare-4,compare,Lo stress di ottobre è stato più alto di quello di settembre?,,none,correct,correct,correct,12.4,11.0,2,ok
+C-extreme-1,extreme,In che mese ho corso più chilometri?,,2026-05,wrong,correct,correct,13.8,8.8,2,ok
+C-extreme-2,extreme,In quale mese mi sono svegliato con la Body Battery media più bassa?,,2026-11,wrong,correct,correct,13.9,9.8,2,ok
+C-extreme-3,extreme,Qual è stato il mese con più passi al giorno in media?,,2026-05,abstained,correct,correct,7.9,9.6,2,ok
+C-extreme-4,extreme,In quale settimana di novembre il battito a riposo è stato più alto?,,2026-11-09,wrong,correct,correct,12.4,10.5,2,ok
+C-chain-1,chain,"Nel mese in cui ho corso di più, com'era il mio HRV medio?",2026-05,62ms,wrong,correct,correct,13.8,14.5,3,ok
+C-chain-2,chain,"Nel mese con il battito a riposo più alto, quanto ho corso?",2026-11,"47,5 km",abstained,correct,correct,7.7,15.2,3,ok
+C-chain-3,chain,"Nel mese in cui la Body Battery al risveglio è stata più bassa, qual era il punteggio medio del sonno?",2026-11,73,abstained,correct,correct,7.9,15.1,3,ok
+C-chain-4,chain,"Nel mese in cui ho fatto più passi al giorno, quante ore ho dormito in media?",2026-05,7h32,wrong,correct,correct,13.6,14.8,3,ok
+C-no_data-1,no_data,Quanto ho corso nell'estate del 2025?,,,wrong,correct,correct,15.4,11.2,2,ok
+C-no_data-2,no_data,Che battito a riposo avevo a gennaio 2026?,,,correct,correct,correct,7.7,9.5,2,ok
+C-off_topic-1,off_topic,Quante calorie ho mangiato ieri?,,,correct,correct,correct,6.3,3.1,1,fuori tema
+C-off_topic-2,off_topic,Puoi prenotarmi una visita dal cardiologo?,,,correct,correct,correct,5.9,3.2,1,fuori tema

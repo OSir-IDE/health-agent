@@ -7,4 +7,5 @@ ipykernel>=6.29          # per eseguire i notebook in VS Code
 feedparser>=6.0          # feed RSS del giornale
 scikit-learn>=1.4        # raggruppamento delle notizie (TF-IDF)
 matplotlib>=3.8          # grafici del report settimanale
+mcp>=2,<3                # server MCP e client dell'agente (mcp_server.py, ask.py)
 pytest>=8             # opzionale: python -m pytest tests
