@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent vs pipeline: 60 recorded runs</title>
+<meta name="description" content="See which data a tool-calling agent and a fixed pipeline read to answer the same 60 health questions. Synthetic data, recorded runs of a local model.">
+<meta property="og:title" content="Agent vs pipeline: 60 recorded runs">
+<meta property="og:description" content="Which data did each system read to answer? Synthetic data, recorded runs of a local model.">
+<meta property="og:image" content="https://osir-ide.github.io/health-agent/demo.png">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="wrap">
+  <nav class="top"><a href="https://github.com/OSir-IDE/health-agent">health-agent on GitHub</a><a href="article.html">Read the article</a></nav>
+  <div class="intro">
+    <h1>What did each system read to answer?</h1>
+    <p>A fixed pipeline and a tool-calling agent got the same 60 questions about sleep, heart and running, with the same local model. Pick one to see the days each of them looked at.</p>
+    <p>These are recorded runs on invented data. No model runs on this page.</p>
+  </div>
+</header>
+<main>
+  <div class="demo"><div class="wrap">
+    <nav class="picker" aria-label="Questions"><p class="legend"><span class="key agent"></span>Agent <span class="key pipeline" style="margin-left:.8em"></span>Pipeline<br>✓ right, ✕ wrong, – declined</p><div id="list"></div></nav>
+    <section class="case" id="case" aria-live="polite"><noscript>This demo needs JavaScript. The results are also in the <a href="article.html">article</a>.</noscript></section>
+  </div></div>
+  <section class="wrap text">
+    <h2>Results by type of question</h2>
+    <p>Right answers according to an automatic grader. Questions, right answers and grader were committed before the run.</p>
+    <div class="scroll"><table id="results"></table></div>
+    <p>On the first four types, which both systems are built for, there is no visible difference. The last two show what the agent adds: the pipeline has no way to express them.</p>
+    <h2>Read this with care</h2>
+    <ul>
+      <li>There are 6 to 12 questions per type, each run once. This describes what happened; it does not prove that one system is better.</li>
+      <li>The same authors wrote the questions, the tools and the grader, and the questions fit the tools well.</li>
+      <li>The three histories are synthetic, and cleaner than real data.</li>
+      <li>The grader marked two right agent answers as wrong. The table keeps its original verdicts.</li>
+    </ul>
+    <p><a href="article.html">Read the article</a>, or check the <a href="https://github.com/OSir-IDE/health-agent/blob/main/evaluation/PREREGISTRATION.md">rules fixed before the run</a>.</p>
+  </section>
+</main>
+<footer><div class="wrap">Personal project by Orfeo Sirianni, built with Claude Code. Lifestyle data only, no medical advice.</div></footer>
+<script src="demo-data.js"></script>
+<script src="demo.js"></script>
+</body>
+</html>
