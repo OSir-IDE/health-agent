@@ -1,6 +1,5 @@
 """Nodo 5 — Notifier: compone il report e lo invia su Telegram (HTML, tabella a larghezza fissa)."""
 import html
-import os
 import re
 from datetime import date
 
@@ -78,10 +77,9 @@ def _table(state: HealthState, block: str) -> list[str]:
 # --- composizione ----------------------------------------------------------
 def _weather_lines(w: dict) -> list[str]:
     e = html.escape
-    city = e(os.getenv("WEATHER_CITY", "Roma"))
     hours, mins = divmod(int(w["daylight"].total_seconds() // 60), 60)
     b = w["best"]
-    lines = ["", f"🌤 <b>METEO {city.upper()}</b>",
+    lines = ["", f"🌤 <b>METEO {e(w['city'].upper())}</b>",
              f"{w['tmin']:.0f}° → {w['tmax']:.0f}° · {e(w['sky'])} · pioggia max {w['rain_max']:.0f}%",]
     if b["dry"]:
         lines.append(f"🏃 Momento migliore per uscire: {b['start']}–{b['end']} ({b['temp']}°, pioggia {b['rain']:.0f}%)")
@@ -105,6 +103,7 @@ def build_message(state: HealthState) -> str:
 
     if state.get("weather"):
         lines += _weather_lines(state["weather"])
+    lines += [e(note) for note in state.get("place_notes", [])]
 
     if not state.get("daily_record"):
         lines += ["", "Nessun dato disponibile — controlla sync Garmin/log."]
@@ -119,6 +118,8 @@ def build_message(state: HealthState) -> str:
             for i in insights:
                 if i["type"] == "sleep_floor":
                     lines.append(f"😴 {e(i['description'])}")
+                elif i["type"] == "range":
+                    lines.append(f"📉 {e(i['description'])}")
 
     if state.get("running"):
         lines += running.report_lines(state["running"])

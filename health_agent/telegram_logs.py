@@ -1,23 +1,40 @@
-"""Comandi Telegram (#film / #libro), tocchi sui pulsanti e invio messaggi.
+"""Comandi Telegram (#film / #libro / #meteo), posizione, tocchi sui pulsanti e invio messaggi.
 
-Nessun processo sempre attivo: Telegram conserva i messaggi non letti per 24 ore,
-lo script li scarica al mattino e solo dopo li conferma a Telegram.
+Telegram conserva i messaggi non letti per 24 ore. Li legge un solo programma alla volta: l'ascolto continuo
+(listen.py) se è acceso, altrimenti i giri del task. Due letture insieme si annullerebbero a vicenda (errore 409).
 """
 import json
 import os
 import re
+from contextlib import contextmanager
 from pathlib import Path
 
 import requests
 
-from . import feedback
+from runlog import redact
+
+from . import feedback, location
 
 API = "https://api.telegram.org/bot{token}/{method}"
+MAX_PAGES = 100            # 100 aggiornamenti per pagina: solo un freno contro cicli infiniti
 
 # "#film Titolo (2023) | perché vederlo"  /  "#libro Titolo | nota"
 ADD = re.compile(r"^#(film|libro)\b\s*(.*)$", re.IGNORECASE | re.DOTALL)
 YEAR = re.compile(r"\((\d{4})\)\s*$")
 BASE_SUGGESTIONS = Path(__file__).resolve().parent / "content" / "suggestions.json"
+
+
+@contextmanager
+def _hide_token():
+    """Gli errori di requests riportano l'indirizzo chiamato, che contiene il token: va tolto prima che escano da qui
+    e finiscano nei registri o nel report. Tipo di errore e risposta restano quelli originali."""
+    try:
+        yield
+    except requests.RequestException as e:
+        clean = redact(str(e))
+        if clean != str(e):
+            e.args = (clean,)
+        raise e from None
 
 
 def parse_addition(text: str) -> dict | None:
@@ -60,37 +77,27 @@ def add_suggestion(item: dict) -> str:
     return "added"
 
 
+@_hide_token()
 def process_updates(token: str, chat_id: str, timeout: int = 0) -> dict:
-    """Scarica gli aggiornamenti nuovi: comandi #film/#libro e tocchi sui pulsanti.
+    """Scarica gli aggiornamenti nuovi: comandi #film/#libro, posizione per il meteo e tocchi sui pulsanti.
 
-    Ritorna {"added": [(tipo, titolo, esito)], "votes": [(tipo, giorno, indice, valore)]}.
-    Dopo i voti aggiorna la tastiera del messaggio (✓ sul pulsante scelto). Gli altri messaggi
-    vengono ignorati e tutto viene confermato a Telegram solo a elaborazione finita.
+    Ritorna {"added": [(tipo, titolo, esito)], "votes": [(tipo, giorno, indice, valore)], "places": [conferma],
+    "questions": [{"text", "ts"}]}: le domande sono i testi che non sono comandi, e risponde solo l'ascolto continuo.
+    Dopo i voti aggiorna la tastiera del messaggio (✓ sul pulsante scelto). Telegram ne consegna al massimo 100 per volta (una posizione in tempo reale li supera
+    facilmente): si legge a pagine, e chiedere la successiva conferma quella appena elaborata.
     """
-    r = requests.get(API.format(token=token, method="getUpdates"), params={"timeout": timeout}, timeout=timeout + 15)
-    r.raise_for_status()
-    updates = r.json().get("result", [])
-    out = {"added": [], "votes": []}
-    if not updates:
-        return out
+    out = {"added": [], "votes": [], "places": [], "questions": []}
     touched = set()
-    for u in updates:
-        cq = u.get("callback_query")
-        if cq:
-            if str((cq.get("message") or {}).get("chat", {}).get("id")) == str(chat_id):
-                vote = feedback.handle_callback(cq.get("data", ""))
-                if vote:
-                    out["votes"].append(vote)
-                    touched.add((vote[0], vote[1]))
-            continue
-        msg = u.get("message") or {}
-        if str(msg.get("chat", {}).get("id")) != str(chat_id):
-            continue
-        addition = parse_addition((msg.get("text") or "").strip())
-        if addition:
-            out["added"].append((addition["kind"], addition["title"], add_suggestion(addition)))
-    last = max(u["update_id"] for u in updates)
-    requests.get(API.format(token=token, method="getUpdates"), params={"offset": last + 1, "timeout": 0}, timeout=15)
+    params = {"timeout": timeout}
+    for _ in range(MAX_PAGES):
+        r = requests.get(API.format(token=token, method="getUpdates"), params=params, timeout=params["timeout"] + 15)
+        r.raise_for_status()
+        updates = r.json().get("result", [])
+        if not updates:
+            break
+        for u in updates:
+            _process_update(u, chat_id, out, touched)
+        params = {"offset": max(u["update_id"] for u in updates) + 1, "timeout": 0}
     for kind, day in touched:
         try:
             refresh_keyboard(token, chat_id, day, kind)
@@ -99,11 +106,30 @@ def process_updates(token: str, chat_id: str, timeout: int = 0) -> dict:
     return out
 
 
-def sync_updates(token: str, chat_id: str) -> list[tuple]:
-    """Compatibilità: solo i comandi #film/#libro (i voti sono comunque registrati)."""
-    return process_updates(token, chat_id)["added"]
+def _process_update(u: dict, chat_id: str, out: dict, touched: set) -> None:
+    cq = u.get("callback_query")
+    if cq:
+        if str((cq.get("message") or {}).get("chat", {}).get("id")) == str(chat_id):
+            vote = feedback.handle_callback(cq.get("data", ""))
+            if vote:
+                out["votes"].append(vote)
+                touched.add((vote[0], vote[1]))
+        return
+    msg = u.get("message") or u.get("edited_message") or {}
+    if str(msg.get("chat", {}).get("id")) != str(chat_id):
+        return
+    place = location.handle_update(u)
+    if place:
+        out["places"].append(place)
+    text = ((u.get("message") or {}).get("text") or "").strip()      # solo messaggi nuovi, non le correzioni
+    addition = parse_addition(text)
+    if addition:
+        out["added"].append((addition["kind"], addition["title"], add_suggestion(addition)))
+    elif text and not place:
+        out["questions"].append({"text": text, "ts": msg.get("date")})
 
 
+@_hide_token()
 def refresh_keyboard(token: str, chat_id: str, day: str, kind: str) -> None:
     stored = feedback.stored_keyboard(day, kind)
     if not stored:
@@ -116,23 +142,26 @@ def refresh_keyboard(token: str, chat_id: str, day: str, kind: str) -> None:
     r.raise_for_status()
 
 
-def sync_and_confirm() -> dict | None:
-    """Per i giri del task a report già inviato: registra voti e comandi e conferma le aggiunte.
+def sync_and_confirm(timeout: int = 0) -> dict | None:
+    """Registra voti e comandi e conferma le aggiunte: per i giri del task a report già inviato e per l'ascolto.
 
-    Costa una sola chiamata a Telegram se non c'è niente di nuovo.
+    Costa una sola chiamata a Telegram se non c'è niente di nuovo. Con timeout > 0 la chiamata resta in attesa
+    fino a quei secondi e ritorna appena arriva un messaggio.
     """
     token, chat_id = os.getenv("TELEGRAM_BOT_TOKEN"), os.getenv("TELEGRAM_CHAT_ID")
     if not token or not chat_id:
         return None
-    res = process_updates(token, chat_id)
+    res = process_updates(token, chat_id, timeout)
     labels = {"added": "➕ Aggiunto alla lista", "duplicate": "↩️ Già in lista"}
     lines = [f"{labels[st]} {kind}: {title}" for kind, title, st in res["added"] if st in labels]
     lines += [f"❓ #{kind} senza titolo — formato: #{kind} Titolo | nota" for kind, _, st in res["added"] if st == "empty"]
+    lines += res["places"]
     if lines:
         send_message("\n".join(lines))
     return res
 
 
+@_hide_token()
 def send_message(text: str, html: bool = False, reply_markup: dict | None = None) -> int | None:
     """Invia un messaggio e ritorna il suo id (serve per aggiornare i pulsanti)."""
     token, chat_id = os.getenv("TELEGRAM_BOT_TOKEN"), os.getenv("TELEGRAM_CHAT_ID")
@@ -146,6 +175,7 @@ def send_message(text: str, html: bool = False, reply_markup: dict | None = None
     return (r.json().get("result") or {}).get("message_id")
 
 
+@_hide_token()
 def send_photo(path: str, caption: str = "") -> None:
     token, chat_id = os.getenv("TELEGRAM_BOT_TOKEN"), os.getenv("TELEGRAM_CHAT_ID")
     with open(path, "rb") as f:

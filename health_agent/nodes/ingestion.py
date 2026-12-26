@@ -14,9 +14,9 @@ from pathlib import Path
 
 from garminconnect import Garmin
 
-from .. import running
+from .. import listener, running
 from ..state import HealthState
-from ..telegram_logs import sync_updates
+from ..telegram_logs import process_updates
 
 TOKENSTORE = "~/.garminconnect"
 
@@ -112,10 +112,15 @@ def previous_day(d: str) -> str:
     return str(date.fromisoformat(d) - timedelta(days=1))
 
 
-def fetch_telegram_commands() -> list[tuple]:
-    """Legge i comandi #film/#libro inviati al bot."""
+def fetch_telegram_commands() -> dict:
+    """Legge i comandi #film/#libro e la posizione per il meteo, prima che il meteo venga chiesto.
+
+    Se l'ascolto continuo è acceso li ha già registrati e confermati lui.
+    """
+    if listener.active():
+        return {}
     token, chat_id = os.getenv("TELEGRAM_BOT_TOKEN"), os.getenv("TELEGRAM_CHAT_ID")
-    return sync_updates(token, chat_id) if token and chat_id else []
+    return process_updates(token, chat_id) if token and chat_id else {}
 
 
 def ingestion_node(state: HealthState) -> dict:
@@ -147,9 +152,10 @@ def ingestion_node(state: HealthState) -> dict:
             errors.append(f"garmin.corse: {type(e).__name__}: {e}")
 
     try:
-        added = fetch_telegram_commands()
+        commands = fetch_telegram_commands()
     except Exception as e:
-        added = []
+        commands = {}
         errors.append(f"comandi_bot: {type(e).__name__}: {e}")
 
-    return {"garmin_raw": garmin, "runs_raw": runs, "log_added": added, "errors": errors}
+    return {"garmin_raw": garmin, "runs_raw": runs, "log_added": commands.get("added", []),
+            "place_notes": commands.get("places", []), "errors": errors}

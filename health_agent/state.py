@@ -11,6 +11,7 @@ class HealthState(TypedDict, total=False):
 
     garmin_raw: dict               # campi Garmin già estratti (v. ingestion.extract_fields)
     log_added: list[tuple]         # titoli inviati con #film/#libro: (tipo, titolo, esito)
+    place_notes: list[str]         # conferme di #meteo e delle posizioni ricevute
 
     runs_raw: list[dict]           # corse scaricate oggi da Garmin
     running: dict | None           # sintesi corsa (ultima uscita, 7 giorni, efficienza)
@@ -19,6 +20,7 @@ class HealthState(TypedDict, total=False):
     insights: list[dict]           # allarmi e avvisi: [{"type", "metric", "label", "description"}]
     metrics: dict                  # per metrica: today, mean, delta, z, status (normal/notable/alert/...)
     trends: list[dict]             # tendenze 7gg: [{"metric", "label", "weekly_change", "r2", "improving"}]
+    ranges: dict                   # doppia finestra per HRV/FC riposo: state, short_mean, low, high (hrv_range.current)
     highlight: str | None          # metrica "punto forte"
     focus: str | None              # metrica più vicina alla soglia negativa
     recommendations: list[str]

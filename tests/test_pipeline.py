@@ -28,7 +28,7 @@ def test_full_run_dry(tmp_path, monkeypatch, capsys):
                  "USER_SUGGESTIONS_PATH": str(tmp_path / "u.json")}.items():
         monkeypatch.setenv(k, v)
     monkeypatch.setattr(ingestion, "get_api", lambda: FakeGarmin())
-    monkeypatch.setattr(ingestion, "fetch_telegram_commands", lambda: [])
+    monkeypatch.setattr(ingestion, "fetch_telegram_commands", lambda: {})
     monkeypatch.setattr(extras, "fetch_forecast", lambda: (_ for _ in ()).throw(RuntimeError("offline")))
 
     hist = tmp_path / "history.csv"
