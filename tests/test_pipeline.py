@@ -59,3 +59,15 @@ def test_llm_logs_keep_context_and_sources(tmp_path, monkeypatch):
     llm.log_news("2026-10-09", False, [{"n": 1, "title": "T", "text": "x"}], {0: "sintesi"}, "narrazione", [])
     news = json.loads((tmp_path / "news.jsonl").read_text(encoding="utf-8"))
     assert news["stories"][0]["text"] == "x" and news["narrative"] == "narrazione"
+
+
+def test_demo_report_runs_on_synthetic_data(tmp_path):
+    """L'immagine del README nasce da qui: in un processo a parte, perché lo script sostituisce Garmin e meteo."""
+    import subprocess
+    import sys
+    from pathlib import Path
+    root, page = Path(__file__).resolve().parent.parent, tmp_path / "report.html"
+    subprocess.run([sys.executable, str(root / "tools" / "demo_report.py"), str(page)], check=True, cwd=tmp_path, capture_output=True)
+    html = page.read_text(encoding="utf-8")
+    assert "Synthetic data" in html and "METEO DI ESEMPIO" in html and "STANOTTE" in html
+    assert not (tmp_path / "data").exists()                    # nessun file fuori dalla cartella temporanea
