@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How much autonomy does a health agent need?</title>
+<meta name="description" content="A fixed pipeline against a tool-calling agent on 60 questions, with rules fixed in advance: what the extra autonomy bought, and what it did not.">
+<meta property="og:title" content="How much autonomy does a health agent need?">
+<meta property="og:description" content="A fixed pipeline against a tool-calling agent on 60 questions, with rules fixed in advance.">
+<meta property="og:image" content="https://osir-ide.github.io/health-agent/demo.png">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="wrap"><nav class="top"><a href="https://github.com/OSir-IDE/health-agent">health-agent on GitHub</a><a href="index.html">Open the demo</a></nav></header>
+<main class="wrap text article">
+<h1>How much autonomy does a health agent need?</h1>
+<p class="lead">My health bot answers questions about sleep, heart rate and running. I let the local model choose its own steps and compared it with the fixed version on 60 questions. On the questions both could handle I saw no difference. The gain was in the questions the fixed version cannot even express.</p>
+<p class="small">Orfeo Sirianni, 26 December 2026</p>
+
+<h2>Two ways to answer</h2>
+<p>In the fixed pipeline, the model fills in a form: which metric, which period. Code does one calculation and the model adds a short comment. It is easy to test, and it is stuck with one step.</p>
+<p>The agent gets four read-only tools through an MCP server. It picks one, reads the result and decides whether it needs another. “In the month I ran the most, how was my HRV?” takes two calls: find the month, then read HRV for that month.</p>
+<p>One rule holds for both: <strong>code computes every number</strong>. The tools also work out dates, find the highest month and say whether a gap between two periods is within normal variability. The model, Gemma 4 12B, runs on a laptop through Ollama.</p>
+
+<h2>Rules first, then the run</h2>
+<p>I wanted a result I could not bend afterwards. The 60 questions, the right answers and the grader were committed and tagged before the run. The questions use three synthetic histories that neither system had seen during development. Each question ran once.</p>
+<p>I also decided in advance not to publish a single overall score. It would depend on how many two-step questions I chose to include: adding more of them would have widened the agent's lead.</p>
+
+<h2>What happened</h2>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Type of question</th><th scope="col">Questions</th><th scope="col">Pipeline</th><th scope="col">Agent, no check</th><th scope="col">Agent, with check</th></tr></thead>
+<tbody>
+<tr><td>Single value</td><td>12</td><td>11</td><td>12</td><td>12</td></tr>
+<tr><td>Comparison</td><td>12</td><td>12</td><td>10</td><td>11</td></tr>
+<tr><td>No data</td><td>6</td><td>5</td><td>6</td><td>6</td></tr>
+<tr><td>Off topic</td><td>6</td><td>6</td><td>6</td><td>6</td></tr>
+<tr><td>Which month or week</td><td>12</td><td>0</td><td>12</td><td>12</td></tr>
+<tr><td>Two steps</td><td>12</td><td>0</td><td>12</td><td>12</td></tr>
+</tbody></table></div>
+<p>On the 36 questions of the first four types, two were right only for the agent and one only for the pipeline. That is no visible difference. On the other 24 the pipeline scored zero, as expected: its form has no field for “the month when”.</p>
+<p>The part I find more useful is <em>how</em> it failed. It declined 6 times out of 24. The other 18 times it answered about something else: seven times the current month so far, six times a January with no data at all.</p>
+<figure><img src="demo.png" width="1280" height="960" alt="The demo page. For the question about HRV in the month with the most running, the agent read May, the right month, while the pipeline read 1 to 20 December.">
+<figcaption>The same question, two different periods read. <a href="index.html#C-chain-1">Open this case in the demo.</a></figcaption></figure>
+
+<h2>The safety check that did not help</h2>
+<p>Before sending an answer, the agent's text goes through a check: every number must come from a tool, and “higher” or “lower” must match the data. If the check fails, only the data are sent.</p>
+<p>In 60 questions it stopped one answer, and that answer was right. It said stress was higher in July and lower in August, and the check tripped over the two directions. This run gives no evidence that the check improves the answers.</p>
+<p>The check also misses a kind of error: a real number described badly. For months before the data start, the agent twice said “you did not run”, when the honest answer is “I have no data”. Claude read all the answers looking for such errors and marked 3 agent texts and 6 pipeline texts out of 60 each. No human checked that count.</p>
+
+<h2>What this does not show</h2>
+<ul>
+<li>It does not show that agents beat pipelines. There are 6 to 12 questions per type, one model and one run.</li>
+<li>24 out of 24 is flattering. The people who wrote the questions also wrote the tools, and they fit each other well. On looser questions during development, the agent made mistakes.</li>
+<li>The data are synthetic. Real data have more gaps and stranger days.</li>
+<li>The grader made two mistakes, both against the agent. I report them and keep the original table.</li>
+</ul>
+
+<h2>What I take from it</h2>
+<p>Autonomy was worth adding where the number of steps depends on the question. For a single lookup, the fixed path did the same job. In both cases the reliable part was the same: the model chose what to compute, and code computed it.</p>
+<p>The next test needs new questions, written by someone who has not seen the tools.</p>
+<p><a href="index.html">Try the demo</a>, read the <a href="https://github.com/OSir-IDE/health-agent/blob/main/evaluation/PREREGISTRATION.md">rules fixed before the run</a>, or see <a href="https://github.com/OSir-IDE/health-agent">the code</a>.</p>
+<p class="small">I built this project with Claude Code, which also helped write the tools, the questions, the grader and this article.</p>
+</main>
+<footer><div class="wrap">Personal project. Lifestyle data only, no medical advice.</div></footer>
+</body>
+</html>
