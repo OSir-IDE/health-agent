@@ -9,10 +9,11 @@ A personal multi-step agent (Python, LangGraph) that runs every morning on my ow
 **[Try the demo](https://osir-ide.github.io/health-agent/)** (60 recorded runs, synthetic data) · **[Read the article](https://osir-ide.github.io/health-agent/article.html)**: how much autonomy does a health agent need?
 
 <p align="center">
-  <img src="docs/telegram_health_report.png" width="300" alt="Morning health report on Telegram">
+  <img src="docs/health_report_synthetic.png" width="300" alt="Morning health report, generated from synthetic data">
   &nbsp;&nbsp;
   <img src="docs/telegram_news_digest.png" width="300" alt="Daily news digest on Telegram">
 </p>
+<p align="center"><sub>Left: a report built by the real code on synthetic data (<code>tools/demo_report.py</code>). Right: a real news digest.</sub></p>
 
 ## What it does
 
