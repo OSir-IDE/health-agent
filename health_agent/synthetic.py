@@ -17,19 +17,22 @@ RUNS_PER_WEEK = {9: 3, 10: 2, 11: 4, 12: 3}         # negli altri mesi 2
 HARD_WEEK = (date(2026, 10, 12), date(2026, 10, 18))
 
 
-def history(seed: int = SEED) -> pd.DataFrame:
-    """Stesse colonne di data/history.csv: una riga per mattina (stress e passi sono del giorno prima)."""
+def history(seed: int = SEED, peak: int = 11, hard_week: tuple[date, date] = HARD_WEEK) -> pd.DataFrame:
+    """Stesse colonne di data/history.csv: una riga per mattina (stress e passi sono del giorno prima).
+
+    peak: mese con HRV più alto e battito più basso; hard_week: settimana difficile.
+    """
     rng = np.random.default_rng(seed)
     rows = []
     for i in range(DAYS):
         d = TODAY - timedelta(days=DAYS - 1 - i)
-        hard = HARD_WEEK[0] <= d <= HARD_WEEK[1]
+        hard = hard_week[0] <= d <= hard_week[1]
         rows.append({
             "date": d.isoformat(),
             "sleep_hours": round(7.3 + 0.4 * (d.weekday() >= 5) - 1.2 * hard + rng.normal(0, 0.55), 2),
             "sleep_score": round(77 - 14 * hard + rng.normal(0, 6)),
-            "hrv_last_night": round(58 + 4 * (d.month == 11) - 12 * hard + rng.normal(0, 4)),
-            "resting_hr": round(56 - 2 * (d.month == 11) + 5 * hard + rng.normal(0, 1.5)),
+            "hrv_last_night": round(58 + 4 * (d.month == peak) - 12 * hard + rng.normal(0, 4)),
+            "resting_hr": round(56 - 2 * (d.month == peak) + 5 * hard + rng.normal(0, 1.5)),
             "body_battery_at_wake": round(min(100, 78 - 20 * hard + rng.normal(0, 8))),
             "stress_avg": round(31 + 12 * hard + rng.normal(0, 4)),
             "steps": round(max(1500, 9000 + rng.normal(0, 2200))),
@@ -40,14 +43,15 @@ def history(seed: int = SEED) -> pd.DataFrame:
     return df
 
 
-def runs(seed: int = SEED) -> pd.DataFrame:
-    """Stesse colonne di data/runs.csv."""
+def runs(seed: int = SEED, per_week: dict[int, int] = RUNS_PER_WEEK,
+         hard_week: tuple[date, date] = HARD_WEEK) -> pd.DataFrame:
+    """Stesse colonne di data/runs.csv. per_week: uscite a settimana per mese (se manca, 2)."""
     rng = np.random.default_rng(seed + 1)
     rows, start = [], TODAY - timedelta(days=DAYS - 1)
     monday = start - timedelta(days=start.weekday())
     while monday <= TODAY:
-        if not HARD_WEEK[0] <= monday <= HARD_WEEK[1]:
-            n = RUNS_PER_WEEK.get(monday.month, 2)
+        if not hard_week[0] <= monday <= hard_week[1]:
+            n = per_week.get(monday.month, 2)
             for wd in sorted(rng.choice(7, size=n, replace=False)):
                 d = monday + timedelta(days=int(wd))
                 if not start <= d <= TODAY:
