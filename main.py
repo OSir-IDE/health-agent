@@ -84,13 +84,14 @@ if __name__ == "__main__":
         beat("presto")
         raise SystemExit
     if not args.dry_run and not args.force and marker.exists() and marker.read_text().strip() == args.date:
-        # report già inviato: il giro serve solo a leggere i tocchi sui pulsanti e i comandi #film/#libro
+        # report già inviato: il giro serve solo a leggere i tocchi sui pulsanti, i comandi #film/#libro e la posizione per il meteo
         beat("gia-inviato")
         try:
             from health_agent.telegram_logs import sync_and_confirm
-            res = sync_and_confirm()
-            if res and (res["votes"] or res["added"]):
-                log("sync", f"{len(res['votes'])} voti, {len(res['added'])} comandi")
+            from health_agent.listener import active
+            res = None if active() else sync_and_confirm()      # con l'ascolto acceso legge solo lui
+            if res and (res["votes"] or res["added"] or res["places"]):
+                log("sync", f"{len(res['votes'])} voti, {len(res['added'])} comandi, {len(res['places'])} posizioni")
         except Exception as e:
             log("sync", f"errore {type(e).__name__}: {e}")
         raise SystemExit

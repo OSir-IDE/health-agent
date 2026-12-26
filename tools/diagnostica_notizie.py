@@ -30,7 +30,7 @@ for s in sources:
 vectors, mode, warn = vectorize(items)
 print(f"\n== MODO: {mode} ==" + (f"  ({warn})" if warn else ""))
 sim = similarity(items, vectors)
-testata = lambda i: items[i]["source"].split()[0]
+testata = lambda i: items[i]["outlet"]
 
 grid, band = ((0.60, 0.65, 0.70, 0.75, 0.80), (0.50, 0.85)) if mode == "semantico" else \
              ((0.15, 0.18, 0.21, 0.25, 0.30), (0.12, 0.35))

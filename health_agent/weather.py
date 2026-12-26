@@ -1,8 +1,9 @@
 """Meteo del giorno da Open-Meteo (gratuito, nessuna chiave)."""
-import os
 from datetime import datetime
 
 import requests
+
+from . import location
 
 URL = "https://api.open-meteo.com/v1/forecast"
 WMO = {0: "sereno", 1: "prevalentemente sereno", 2: "parzialmente nuvoloso", 3: "coperto",
@@ -18,14 +19,16 @@ RETRIES = 3            # tentativi totali: i 503 di Open-Meteo sono quasi sempre
 RETRY_WAIT = 3         # secondi prima del secondo tentativo, poi raddoppia
 
 
-def fetch_forecast(day: str, _get=None, _sleep=None) -> dict:
+def fetch_forecast(day: str, place: dict | None = None, _get=None, _sleep=None) -> dict:
+    """place: {"lat", "lon"} (v. location.current); se manca, la città di casa. Gli orari sono quelli del luogo."""
     import time
     get, sleep = _get or requests.get, _sleep or time.sleep
+    place = place or location.home()
     params = {
-        "latitude": os.getenv("WEATHER_LAT", "41.89"), "longitude": os.getenv("WEATHER_LON", "12.49"),
+        "latitude": place["lat"], "longitude": place["lon"],
         "hourly": "temperature_2m,apparent_temperature,precipitation_probability,uv_index",
         "daily": "temperature_2m_min,temperature_2m_max,weather_code,precipitation_probability_max,sunrise,sunset",
-        "timezone": "Europe/Rome", "start_date": day, "end_date": day,
+        "timezone": "auto", "start_date": day, "end_date": day,
     }
     for attempt in range(RETRIES):
         try:

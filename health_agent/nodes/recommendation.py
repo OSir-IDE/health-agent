@@ -44,7 +44,11 @@ MAINTAIN = {
     "stress_avg": "Tutto in ordine: lo stress è il valore più vicino al limite, prenditi una pausa vera oggi.",
     "steps": "Tutto in ordine: sui passi hai margine, prova a fare qualche tragitto a piedi.",
 }
-GENERIC = "Tutto in ordine: mantieni la routine di ieri, sta funzionando."
+RANGE = {   # doppia finestra: fuori dal tuo normale per una settimana, non per una notte
+    "hrv_last_night": "HRV sotto il tuo normale da una settimana: per qualche giorno allenamenti leggeri e sonno al primo posto.",
+    "resting_hr": "FC a riposo sopra il tuo normale da una settimana: qualche giorno di recupero, meno alcol e caffeina la sera.",
+}
+GENERIC ="Tutto in ordine: mantieni la routine di ieri, sta funzionando."
 LEARNING = "Sto ancora imparando la tua norma: nei prossimi giorni i consigli diventeranno personalizzati."
 
 
@@ -58,8 +62,11 @@ def rule_recommendations(state: HealthState) -> list[str]:
         # la soglia assoluta copre già la durata del sonno: niente secondo consiglio sullo stesso tema
         if ins["type"] == "deviation" and not (floor and ins["metric"] == "sleep_hours"):
             recs.append(ALERT.get(ins["metric"]))
+    out_of_range = [i["metric"] for i in insights if i["type"] == "range"]
+    recs += [RANGE.get(m) for m in out_of_range]
     for t in state.get("trends", []):
-        if not t["improving"] and not (floor and t["metric"] == "sleep_hours"):
+        # la fascia dice già "da giorni" per la stessa metrica: niente doppione con la tendenza
+        if not t["improving"] and not (floor and t["metric"] == "sleep_hours") and t["metric"] not in out_of_range:
             recs.append(TREND.get(t["metric"]))
     recs += running.recommendations(state.get("running"), state)
     recs = list(dict.fromkeys(r for r in recs if r))       # dedup mantenendo l'ordine

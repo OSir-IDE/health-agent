@@ -87,30 +87,42 @@ def votes_for(day: str, kind: str) -> dict[int, int]:
         return dict(c.execute("SELECT idx, value FROM votes WHERE day=? AND kind=?", (day, kind)).fetchall())
 
 
-def keyboard(kind: str, day: str, n: int, votes: dict[int, int]) -> dict:
+def keyboard(kind: str, day: str, n: int, votes: dict[int, int], indices: list[int] | None = None) -> dict:
     """inline_keyboard Telegram. Il voto dato è marcato con ✓.
 
-    Notizie: due storie per riga ("👍1 👎1 | 👍2 👎2"). Consigli: una riga per consiglio.
+    Notizie: due storie per riga ("👍6 👎6 | 👍7 👎7"); indices limita i pulsanti ad alcune storie
+    (le sole 'Per te', con la numerazione del giornale). Consigli: una riga per consiglio.
     """
     code = "n" if kind == "news" else "r"
+    indices = list(indices) if indices else list(range(1, n + 1))
 
     def btn(idx: int, value: int, text: str) -> dict:
         mark = "✓ " if votes.get(idx) == value else ""
         return {"text": f"{mark}{text}", "callback_data": f"{code}|{day}|{idx}|{value}"}
 
     if kind == "news":
-        cells = [[btn(i, 1, f"👍{i}"), btn(i, -1, f"👎{i}")] for i in range(1, n + 1)]
+        cells = [[btn(i, 1, f"👍{i}"), btn(i, -1, f"👎{i}")] for i in indices]
         rows = [cells[k] + (cells[k + 1] if k + 1 < len(cells) else []) for k in range(0, len(cells), 2)]
     else:
-        rows = [[btn(i, 1, f"✅ Fatto {i}"), btn(i, -1, f"✖ Non fatto {i}")] for i in range(1, n + 1)]
+        rows = [[btn(i, 1, f"✅ Fatto {i}"), btn(i, -1, f"✖ Non fatto {i}")] for i in indices]
     return {"inline_keyboard": rows}
+
+
+def personal_indices(day: str) -> list[int]:
+    """Numeri delle storie 'Per te' inviate quel giorno: le sole con i pulsanti (i voti sul primo piano non contano)."""
+    with closing(_connect()) as c:
+        return [r[0] for r in c.execute("SELECT idx FROM sent WHERE day=? AND kind='news' AND section='personal' "
+                                        "ORDER BY idx", (day,)).fetchall()]
 
 
 def stored_keyboard(day: str, kind: str) -> tuple[int, dict] | None:
     """(id messaggio, tastiera aggiornata) per un messaggio già inviato."""
     with closing(_connect()) as c:
         row = c.execute("SELECT msg_id, n FROM msgs WHERE day=? AND kind=?", (day, kind)).fetchone()
-    return (row[0], keyboard(kind, day, row[1], votes_for(day, kind))) if row else None
+    if not row:
+        return None
+    indices = personal_indices(day) if kind == "news" else None
+    return row[0], keyboard(kind, day, row[1], votes_for(day, kind), indices)
 
 
 # ---------------------------------------------------------------------------------- apprendimento

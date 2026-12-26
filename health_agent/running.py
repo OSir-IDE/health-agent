@@ -226,7 +226,7 @@ def recommendations(s: dict | None, state: dict) -> list[str]:
     if last["days_ago"] <= 1 and last["te"] and last["te"] >= HARD_TE:
         recs.append("L'ultima corsa è stata impegnativa: oggi recupero attivo o riposo.")
     insights = state.get("insights", [])
-    tired = any(i["type"] in ("deviation", "sleep_floor") and i.get("metric") in
+    tired = any(i["type"] in ("deviation", "sleep_floor", "range") and i.get("metric") in
                 ("hrv_last_night", "resting_hr", "sleep_hours", "body_battery_at_wake") for i in insights)
     best = (state.get("weather") or {}).get("best")
     if s["days_since"] >= IDLE_DAYS and not tired and not recs and best and best.get("dry"):

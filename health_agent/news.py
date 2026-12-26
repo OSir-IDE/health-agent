@@ -19,6 +19,7 @@ import re
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 import feedparser
@@ -67,6 +68,25 @@ def _dedupe_sentences(text: str) -> str:
     return text
 
 
+IT_MONTHS = {"gen": "Jan", "feb": "Feb", "mar": "Mar", "apr": "Apr", "mag": "May", "giu": "Jun",
+             "lug": "Jul", "ago": "Aug", "set": "Sep", "ott": "Oct", "nov": "Nov", "dic": "Dec"}
+IT_DATE = re.compile(r"^\s*(?:\w{3},\s*)?(\d{1,2})\s+([a-z]{3})\w*\s+(\d{4})\s+(\d{1,2}:\d{2}(?::\d{2})?)\s*(.*)$", re.I)
+
+
+def _italian_date(text: str | None) -> datetime | None:
+    """Alcuni feed (Il Messaggero, Sky TG24) scrivono 'lun, 07 dic 2026 10:09:31 +0100', che feedparser non legge."""
+    m = IT_DATE.match(text or "")
+    if not m or m[2].lower() not in IT_MONTHS:
+        return None
+    try:
+        d = parsedate_to_datetime(f"{m[1]} {IT_MONTHS[m[2].lower()]} {m[3]} {m[4]} {m[5] or '+0100'}")
+    except (TypeError, ValueError):
+        return None
+    if d.tzinfo is None:
+        d = d.replace(tzinfo=timezone(timedelta(hours=1)))
+    return d.astimezone(timezone.utc)
+
+
 def _doc(item: dict) -> str:
     return item["title"] + ". " + item["summary"][:200]
 
@@ -83,7 +103,7 @@ def fetch_feed(src: dict, now: datetime, per_source: int) -> dict:
     items, newest = [], None
     for e in parsed.entries:
         t = e.get("published_parsed") or e.get("updated_parsed")
-        published = datetime(*t[:6], tzinfo=timezone.utc) if t else None
+        published = datetime(*t[:6], tzinfo=timezone.utc) if t else _italian_date(e.get("published") or e.get("updated"))
         if published and (newest is None or published > newest):
             newest = published
         if published and now - published > timedelta(hours=MAX_AGE_HOURS):
@@ -92,6 +112,7 @@ def fetch_feed(src: dict, now: datetime, per_source: int) -> dict:
         if not title or not e.get("link"):
             continue
         items.append({"title": title, "link": e["link"], "source": src["name"], "lang": src["lang"],
+                      "outlet": src.get("outlet", src["name"]), "agency": src.get("agency", False),
                       "general": src.get("general", False), "published": published,
                       "summary": _dedupe_sentences(_plain(e.get("summary") or e.get("description")))[:400]})
     # tetto per fonte: i più recenti, così un feed molto prolifico non domina la raccolta
@@ -169,11 +190,13 @@ def _keyword_hits(text: str, keywords: list[str]) -> int:
 
 def score_story(idx: list[int], items: list[dict], topics: list[dict], exclude: list[str], now: datetime) -> dict:
     group = [items[i] for i in idx]
-    testate = lambda arts: {a["source"].split()[0] for a in arts}   # "ANSA Economia" e "ANSA" = una testata
-    # articolo rappresentativo: testata generalista italiana con descrizione, e tra queste la PIÙ RECENTE
+    testate = lambda arts: {a.get("outlet", a["source"]) for a in arts}   # "ANSA Economia" e "ANSA" = una testata
+    # articolo rappresentativo: prima le agenzie e il servizio pubblico (fatti con meno commento), poi le
+    # testate generaliste italiane con descrizione, e tra queste la PIÙ RECENTE
     # (per le notizie in evoluzione: "30 morti" invece del primo lancio con "12 morti")
     oldest = datetime.min.replace(tzinfo=timezone.utc)
-    lead_pos = max(range(len(group)), key=lambda k: (group[k]["general"], group[k]["lang"] == "it",
+    lead_pos = max(range(len(group)), key=lambda k: (group[k].get("agency", False), group[k]["general"],
+                                                     group[k]["lang"] == "it",
                                                      bool(group[k]["summary"]), group[k]["published"] or oldest))
     text = _norm(" ".join(a["title"] + " " + a["title"] + " " + a["summary"] for a in group))
     newest = max((a["published"] for a in group if a["published"]), default=None)
@@ -190,6 +213,7 @@ def score_story(idx: list[int], items: list[dict], topics: list[dict], exclude: 
     return {
         "lead": lead, "lead_idx": idx[lead_pos], "articles": group,
         "n_sources": len(testate(group)), "n_sources_it": len(testate([a for a in group if a["lang"] == "it"])),
+        "outlets": sorted(testate(group)),
         "age_h": age_h, "topic": best, "relevance": best_score,
         "excluded": _keyword_hits(_norm(lead["title"]), exclude) > 0,
         "freshness": math.exp(-age_h / 24),

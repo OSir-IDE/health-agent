@@ -14,6 +14,7 @@ from ..telegram_logs import send_message
 
 WEEKDAYS = ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica"]
 TELEGRAM_LIMIT = 4000
+VOTE_PROMPT = "🗳 Le notizie Per te ti sono state utili? (i voti spostano solo il peso dei temi)"
 
 
 def _on(var: str, default: str = "true") -> bool:
@@ -30,7 +31,11 @@ def _item(n: int, s: dict, summary: str | None, icon: str, show_sources: bool) -
     lines = [f'{n}. {icon}<a href="{href}">{_esc(a["title"])}</a>']
     if summary:
         lines.append(f"   <i>{_esc(summary)}</i>")
-    meta = a["source"] + (f" · ripresa da {s['n_sources']} testate" if show_sources and s["n_sources"] > 1 else "")
+    meta = a["source"]
+    if show_sources and s["n_sources"] > 1:
+        others = [o for o in s.get("outlets", []) if o != a.get("outlet", a["source"])]
+        named = ", ".join(others[:4]) + (f" e altre {len(others) - 4}" if len(others) > 4 else "")
+        meta += f" · ripresa anche da {named}" if others else f" · ripresa da {s['n_sources']} testate"
     lines.append(f"   {_esc(meta)}")
     return lines
 
@@ -153,16 +158,24 @@ def news_node(state: HealthState) -> dict:
     if state.get("dry_run", True):
         print("\n" + "─" * 40 + "\n" + html.unescape(re.sub(r"</?(b|i|a)\b[^>]*>", "", msg)))
         return {"news_message": msg, "errors": errors}
-    n_items = sum(1 for _ in stories)
-    markup = feedback.keyboard("news", day, n_items, {}) if n_items and feedback.enabled("news") else None
+    items = _sent_items(digest)
     try:
-        msg_id = send_message(msg, html=True, reply_markup=markup)
-        if n_items:       # le storie inviate si registrano sempre: servono al settimanale, anche senza pulsanti
-            try:
-                feedback.record_sent(day, "news", _sent_items(digest), msg_id if markup else None)
-            except Exception as e:
-                errors.append(f"feedback: {type(e).__name__}: {e}")
+        send_message(msg, html=True)       # il giornale resta pulito: i pulsanti vanno in un messaggio a parte
         remember_sent(digest["log_path"], day, [a["link"] for s in stories for a in s["articles"]])
     except Exception as e:
         errors.append(f"news.invio: {type(e).__name__}: {e}")
+        return {"news_message": msg, "errors": errors}
+
+    vote_id = None
+    personal = [it["idx"] for it in items if it["section"] == "personal"]
+    if personal and feedback.enabled("news"):
+        try:
+            vote_id = send_message(VOTE_PROMPT, reply_markup=feedback.keyboard("news", day, len(items), {}, personal))
+        except Exception as e:
+            errors.append(f"news.pulsanti: {type(e).__name__}: {e}")
+    if items:             # le storie inviate si registrano sempre: servono al settimanale, anche senza pulsanti
+        try:
+            feedback.record_sent(day, "news", items, vote_id)
+        except Exception as e:
+            errors.append(f"feedback: {type(e).__name__}: {e}")
     return {"news_message": msg, "errors": errors}

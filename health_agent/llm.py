@@ -53,6 +53,14 @@ def dumps(o) -> str:
 NUM_CTX = 8192   # il default di Ollama (4096) rischia di tagliare in silenzio l'inizio dei prompt lunghi
 FORBIDDEN = re.compile(r"farmac|diagnos|malatti|integrator|\bmg\b|dosaggi|medicin|patologi", re.IGNORECASE)
 
+# Ragionamento spento: in Gemma 4 è attivo di base e porta il filo del giorno a 330 s (OLLAMA_TIMEOUT è 180),
+# senza un vantaggio misurabile sui testi (prove su dati inventati, dicembre 2026)
+THINK = False
+
+
+def model() -> str:
+    return os.getenv("OLLAMA_MODEL", "gemma4:12b-it-qat")
+
 
 def enabled() -> bool:
     return os.getenv("LLM_ENABLED", "false").strip().lower() in ("1", "true", "si", "sì", "yes")
@@ -102,7 +110,7 @@ def build_context(state: dict, rule_recs: list[str]) -> dict:
         "data": str(d),
         "giorno": ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica"][d.weekday()],
         "metriche": metrics,
-        "allarmi": [i["description"] for i in state.get("insights", []) if i["type"] in ("deviation", "sleep_floor")],
+        "allarmi": [i["description"] for i in state.get("insights", []) if i["type"] in ("deviation", "sleep_floor", "range")],
         "tendenze_7gg": [{"metrica": t["label"], "variazione_settimanale": round(t["weekly_change"], 1),
                           "in_miglioramento": t["improving"]} for t in state.get("trends", [])],
         "punto_forte": (state.get("metrics", {}).get(state.get("highlight")) or {}).get("label"),
@@ -136,11 +144,11 @@ def validate(out: dict) -> dict:
 def ask_llm(context: dict) -> dict:
     url = os.getenv("OLLAMA_URL", "http://localhost:11434").rstrip("/")
     payload = {
-        "model": os.getenv("OLLAMA_MODEL", "gemma3:12b"),
+        "model": model(),
         "messages": [{"role": "system", "content": SYSTEM_PROMPT},
                      {"role": "user", "content": dumps(context)}],
         "format": SCHEMA,
-        "stream": False,
+        "stream": False, "think": THINK,
         "options": {"temperature": 0.4, "num_ctx": NUM_CTX},
     }
     r = requests.post(f"{url}/api/chat", json=payload, timeout=int(os.getenv("OLLAMA_TIMEOUT", "180")))
@@ -155,7 +163,7 @@ def log_run(day: str, rule_recs: list[str], result: dict | None, error: str | No
     """Registro per confrontare nel tempo consigli LLM e consigli a regole."""
     path = Path(os.getenv("LLM_LOG_PATH", "data/llm_log.jsonl"))
     path.parent.mkdir(parents=True, exist_ok=True)
-    entry = {"date": day, "model": os.getenv("OLLAMA_MODEL", "gemma3:12b"), "seconds": round(seconds, 1),
+    entry = {"date": day, "model": model(), "seconds": round(seconds, 1),
              "rules": rule_recs, "llm": result, "error": error, "context": context}
     with path.open("a", encoding="utf-8") as f:
         f.write(dumps(entry) + "\n")
@@ -183,7 +191,7 @@ def log_news(day: str, dry_run: bool, stories: list[dict], summaries: dict, narr
     """
     path = Path(os.getenv("NEWS_LLM_LOG_PATH", "data/news_llm_log.jsonl"))
     path.parent.mkdir(parents=True, exist_ok=True)
-    entry = {"date": day, "dry_run": dry_run, "model": os.getenv("OLLAMA_MODEL", "gemma3:12b"),
+    entry = {"date": day, "dry_run": dry_run, "model": model(),
              "stories": stories, "summaries": summaries, "narrative": narrative, "errors": errors,
              "name_warnings": warnings or []}
     with path.open("a", encoding="utf-8") as f:
@@ -221,10 +229,10 @@ def summarize_news(articles: list[dict]) -> dict[int, str]:
     payload_items = [{"id": i, "titolo": a["title"], "testo": a["summary"][:400]} for i, a in enumerate(articles)]
     url = os.getenv("OLLAMA_URL", "http://localhost:11434").rstrip("/")
     r = requests.post(f"{url}/api/chat", timeout=int(os.getenv("OLLAMA_TIMEOUT", "180")), json={
-        "model": os.getenv("OLLAMA_MODEL", "gemma3:12b"),
+        "model": model(),
         "messages": [{"role": "system", "content": NEWS_PROMPT},
                      {"role": "user", "content": dumps(payload_items)}],
-        "format": NEWS_SCHEMA, "stream": False, "options": {"temperature": 0.2, "num_ctx": NUM_CTX}})
+        "format": NEWS_SCHEMA, "stream": False, "think": THINK, "options": {"temperature": 0.2, "num_ctx": NUM_CTX}})
     r.raise_for_status()
     content = re.sub(r"<think>.*?</think>", "", r.json()["message"]["content"], flags=re.DOTALL).strip()
     out = {}
@@ -331,8 +339,8 @@ def write_narrative(stories: list[dict], background: dict[int, list[dict]]) -> s
     messages = [{"role": "system", "content": NARRATIVE_PROMPT}, {"role": "user", "content": dumps(payload)}]
     for attempt in range(2):
         r = requests.post(f"{url}/api/chat", timeout=int(os.getenv("OLLAMA_TIMEOUT", "180")), json={
-            "model": os.getenv("OLLAMA_MODEL", "gemma3:12b"), "messages": messages,
-            "format": NARRATIVE_SCHEMA, "stream": False, "options": {"temperature": 0.3, "num_ctx": NUM_CTX}})
+            "model": model(), "messages": messages,
+            "format": NARRATIVE_SCHEMA, "stream": False, "think": THINK, "options": {"temperature": 0.3, "num_ctx": NUM_CTX}})
         r.raise_for_status()
         content = re.sub(r"<think>.*?</think>", "", r.json()["message"]["content"], flags=re.DOTALL).strip()
         text = json.loads(content)["testo"]

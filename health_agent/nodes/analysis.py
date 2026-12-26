@@ -25,6 +25,11 @@ TREND_R2 = 0.5         # la retta deve spiegare almeno metà della variazione
 TREND_MIN_SHIFT = 0.5  # spostamento settimanale in dev.std delle ultime 2 settimane
 SLEEP_FLOOR_DEFAULT = 7.0  # ore: indicazione generale per gli adulti, modificabile con SLEEP_MIN_HOURS
 
+# Doppia finestra (hrv_range.py): media 7gg contro fascia normale dei 60 giorni prima.
+# ±1 dev.std scelta su dati reali (dic 2026: ±0.5 segnalava metà dei giorni). Si aggiunge allo z-score, non lo sostituisce.
+RANGE_K = 1.0
+RANGE_METRICS = {"hrv_last_night": "ms", "resting_hr": "bpm"}
+
 # metrica -> (verso "peggiore", etichetta, blocco)
 METRICS = {
     "sleep_hours":          ("low",  "Sonno",      "notte"),
@@ -120,6 +125,16 @@ def analysis_node(state: HealthState) -> dict:
                          "nights_below": short, "nights_total": len(last7),
                          "description": f"Sonno sotto le {floor:g} ore: {short} notti su {len(last7)} negli ultimi 7 giorni"})
 
+    ranges = _ranges(hist[hist["date"] <= today["date"]], today["date"])
+    for col, r in ranges.items():
+        if r["state"] == "peggio":
+            label, unit = METRICS[col][1], RANGE_METRICS[col]
+            side = "sotto" if METRICS[col][0] == "low" else "sopra"
+            insights.append({"type": "range", "metric": col, "label": label, "block": "notte",
+                             "description": f"{label}: media degli ultimi 7 giorni {r['short_mean']:.0f}{unit}, "
+                                            f"{side} il tuo normale degli ultimi 60 giorni "
+                                            f"({r['low']:.0f}–{r['high']:.0f}{unit})"})
+
     scored = {m: i for m, i in metrics.items() if i.get("good") is not None}
     highlight = None
     if scored:
@@ -128,5 +143,16 @@ def analysis_node(state: HealthState) -> dict:
             highlight = best
     focus = min(scored, key=lambda m: scored[m]["good"]) if scored else None
 
-    return {"insights": insights, "metrics": metrics, "trends": trends,
+    return {"insights": insights, "metrics": metrics, "trends": trends, "ranges": ranges,
             "highlight": highlight, "focus": focus}
+
+
+def _ranges(hist: pd.DataFrame, today: str) -> dict:
+    """Stato della doppia finestra per le metriche in RANGE_METRICS; assente se lo storico non basta."""
+    from .. import hrv_range          # import qui: hrv_range importa le costanti di questo modulo
+    out = {}
+    for col in RANGE_METRICS:
+        r = hrv_range.current(hist, col, RANGE_K)
+        if r and r["date"] == today:
+            out[col] = r
+    return out

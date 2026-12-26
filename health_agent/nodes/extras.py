@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from .. import location
 from ..state import HealthState
 from ..telegram_logs import load_user_suggestions
 from ..weather import fetch_forecast, summarize
@@ -94,7 +95,8 @@ def pick_suggestion(state: HealthState, weather: dict | None) -> dict | None:
 def extras_node(state: HealthState) -> dict:
     out, errors = {}, []
     try:
-        out["weather"] = summarize(fetch_forecast(state["run_date"]))
+        place = location.current(state["run_date"])
+        out["weather"] = {**summarize(fetch_forecast(state["run_date"], place)), "city": place["name"]}
     except Exception as e:
         out["weather"] = None
         errors.append(f"meteo: {type(e).__name__}: {e}")
