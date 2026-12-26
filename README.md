@@ -47,13 +47,38 @@ A node that fails does not block the others: the error is added to the shared st
 | `grounding.py` | Deterministic checks on LLM sentences |
 | `listener.py`, `questions.py` | Always-on listener, free questions |
 | `location.py`, `weather.py` | Where and what to forecast |
+| `agent.py`, `tools.py`, `synthetic.py` | Tool-calling agent, its four tools, invented data (with `mcp_server.py` and `ask.py`) |
 | `hrv_range.py` | 7-day average against the normal range of the previous 60 days (HRV, resting heart rate) |
 | `running.py`, `weekly.py` | Run analysis and weekly charts (matplotlib) |
 | `nodes/notifier.py`, `telegram_logs.py` | Telegram delivery and logs |
 
+## Tool-calling agent over MCP (experimental)
+
+The morning report runs fixed steps in a fixed order. Free questions often need the opposite, so there is also an agent: the local model picks the tools, reads each result and decides whether it needs another one.
+
+```
+question -> local LLM <-> MCP server (4 read-only tools, all numbers computed by code)
+                 |
+                 v
+         answer check -> answer + tools and periods really used   (or the data alone, if the check fails)
+```
+
+"In the month I ran the most, how was my HRV?" takes two chained calls: `get_runs` by month, then `get_metric` on the month found.
+
+```bash
+python ask.py --passi "Nel mese in cui ho corso di più, com'era il mio HRV?"   # needs Ollama
+python mcp_server.py                                                            # stdio server for any MCP client
+```
+
+- **Synthetic data by default.** Both commands use an invented, reproducible history. `--real` switches to the real one: with a cloud client, whatever the tools return leaves the machine.
+- **Tools:** `get_metric`, `compare_periods`, `get_runs`, `get_normal_range`. They also resolve dates and find the highest or lowest month, so the model does no arithmetic.
+- **Limits in code:** at most 6 tool calls, repeated calls blocked, no answer without a successful tool call.
+
+**Known weaknesses.** The check verifies that every number appears in the tool results, not that it is described correctly. In development runs the model called a 7-day average "yesterday's value", and reported a small gap between two months without checking whether it was within normal variability. There is no accuracy figure yet: an evaluation against the fixed pipeline is the next step.
+
 ## Stack
 
-Python, LangGraph, Ollama (local LLM), sentence embeddings (`bge-m3`), pandas, matplotlib, SQLite, Telegram Bot API, pytest, Windows Task Scheduler.
+Python, LangGraph, MCP, Ollama (local LLM), sentence embeddings (`bge-m3`), pandas, matplotlib, SQLite, Telegram Bot API, pytest, Windows Task Scheduler.
 
 ## Setup
 

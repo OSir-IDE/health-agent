@@ -3,6 +3,8 @@
 Un file bloccato dal sistema operativo dice agli altri giri che l'ascolto è acceso. Il blocco cade da solo se il
 programma si chiude o va in errore: i giri orari tornano allora a leggere Telegram come prima.
 """
+from __future__ import annotations        # evita un import circolare con questions, usato solo nelle annotazioni
+
 import os
 import time
 from datetime import datetime
