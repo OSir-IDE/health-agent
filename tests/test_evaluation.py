@@ -82,6 +82,17 @@ def test_other_kinds(q, text, verdict):
     assert grade(q, text, False) == verdict
 
 
+def test_demo_data_is_up_to_date():
+    """La pagina pubblica deve mostrare le stesse prove salvate in evaluation/results."""
+    import importlib.util
+    from pathlib import Path
+    path = Path(__file__).resolve().parent.parent / "tools" / "build_demo.py"
+    spec = importlib.util.spec_from_file_location("build_demo", path)
+    demo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(demo)
+    assert demo.OUT.read_text(encoding="utf-8") == demo.render()
+
+
 def test_statistics():
     from evaluation.analyze import mcnemar, wilson
     lo, hi = wilson(43, 52)

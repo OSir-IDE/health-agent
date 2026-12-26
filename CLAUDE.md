@@ -35,6 +35,7 @@ notifier → news → weekly. Un nodo che fallisce non blocca il resto: aggiunge
   il codice calcola e controlla la risposta. Dati inventati (`synthetic.py`) salvo `--real`; non collegato a Telegram né al report.
 - `evaluation/`: confronto agente/pipeline su 60 domande, regole congelate (tag `eval-freeze-agent-1`). Domande e scenari A/B/C ormai visti:
   non usarli per tarare e poi dichiarare un miglioramento; per una nuova prova servono domande e semi nuovi.
+- `docs/`: demo e articolo (GitHub Pages, pagine statiche, solo dati inventati). `demo-data.js` si rigenera con `python tools/build_demo.py`.
 - `feedback.py`: pulsanti Telegram (spenti di default, `FEEDBACK_BUTTONS`); registra comunque le storie inviate.
 
 ## Principi da non rompere

@@ -6,6 +6,8 @@ A personal multi-step agent (Python, LangGraph) that runs every morning on my ow
 
 > Personal project. It gives lifestyle suggestions only, never medical advice.
 
+**[Try the demo](https://osir-ide.github.io/health-agent/)** (60 recorded runs, synthetic data) · **[Read the article](https://osir-ide.github.io/health-agent/article.html)**: how much autonomy does a health agent need?
+
 <p align="center">
   <img src="docs/telegram_health_report.png" width="300" alt="Morning health report on Telegram">
   &nbsp;&nbsp;
@@ -49,6 +51,7 @@ A node that fails does not block the others: the error is added to the shared st
 | `location.py`, `weather.py` | Where and what to forecast |
 | `agent.py`, `tools.py`, `synthetic.py` | Tool-calling agent, its four tools, invented data (with `mcp_server.py` and `ask.py`) |
 | `evaluation/` (top level) | Agent vs pipeline: rules fixed in advance, 60 questions, grader, saved answers |
+| `docs/` (top level) | Demo and article (static pages); data from `tools/build_demo.py` |
 | `hrv_range.py` | 7-day average against the normal range of the previous 60 days (HRV, resting heart rate) |
 | `running.py`, `weekly.py` | Run analysis and weekly charts (matplotlib) |
 | `nodes/notifier.py`, `telegram_logs.py` | Telegram delivery and logs |
@@ -78,6 +81,8 @@ python mcp_server.py                                                            
 **Known weaknesses.** The check verifies that every number appears in the tool results, not that it is described correctly. In development runs the model called a 7-day average "yesterday's value", and reported a small gap between two months without checking whether it was within normal variability. The evaluation below also found it saying "you did not run" for months that precede the archive.
 
 ### Evaluation: does the extra autonomy pay off?
+
+[![Demo: the agent read May, the right month; the pipeline read December](docs/demo.png)](https://osir-ide.github.io/health-agent/)
 
 60 new questions on three synthetic histories, same local model (Gemma 4 12B), each run once. Questions, right answers and grader were [fixed and committed before the run](evaluation/PREREGISTRATION.md). Correct answers, with Wilson 95% intervals:
 
@@ -126,7 +131,7 @@ The daily run is scheduled with Windows Task Scheduler.
 
 ## Status and next steps
 
-Working and used daily. Planned: run Garmin and weather in the cloud (GitHub Actions) so the report arrives even when the laptop is off, and integrate the claim verifier from my `rag_verifier` project (not public yet) to check news sentences.
+Working and used daily. Planned: run Garmin and weather in the cloud (GitHub Actions) so the report arrives even when the laptop is off, and integrate the claim verifier from my [rag-verifier](https://github.com/OSir-IDE/rag-verifier) project to check news sentences.
 
 ## License
 
