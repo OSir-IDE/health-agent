@@ -72,3 +72,9 @@ right label were not marked even when they answered another question: the primar
 
 **Ceiling effect.** The agent got every extreme and chain right. These questions match the tools closely, so the result shows that the design works on
 such questions, not how it does on vaguer ones. In development it made mistakes on looser questions (see the README).
+
+## Repository history rewritten — 2026-12-29
+The git history was rewritten once, only to remove an image with personal data (`docs/telegram_health_report.png`) from past commits.
+Commit ids changed as a result: the frozen commit `2399427`, cited above, in the results and in the demo, is now `1707d68`. The tag
+`eval-freeze-agent-1` points to the new id. Apart from that image, the files in the two commits are identical. Questions, rules, answers
+and grades did not change.
